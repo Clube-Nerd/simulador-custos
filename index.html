@@ -1,9 +1,15 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clube Nerd • Simulador de custos</title>
 <style>
 *{box-sizing:border-box}body{max-width:1100px;margin:auto;padding:4vw;background:#f5f6fa;color:#182341;font:16px/1.5 system-ui}header{color:#5444c7;font-weight:750;letter-spacing:2px}h1{font-size:clamp(28px,4vw,45px);margin:.25em 0;letter-spacing:-1px}form,section{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:22px 0}label,small{font-size:14px}input,select,button{display:block;width:100%;border:1px solid #b9bfd1;padding:10px;border-radius:8px;background:white;color:inherit;font:inherit;margin-top:5px}button{cursor:pointer;background:#5146bb;color:white;align-self:end}article{background:#182341;color:white;padding:20px;border-radius:14px}strong{display:block;font-size:28px;color:#8df3cf}table{border-collapse:collapse;width:100%;background:white;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px;border-bottom:1px solid #dee1ec}td:first-child,th:first-child{text-align:left}div{overflow:auto}p,small{color:#485474}article small{color:white}a{color:#4437b3}
+nav{display:flex;gap:6px;margin:20px 0}nav a{padding:10px 16px;text-decoration:none;border-radius:8px;background:#e8e9f5;font-weight:600}nav [aria-current=page]{background:#5146bb;color:white}
+details{grid-column:1/-1;background:white;padding:16px;border-radius:12px}summary{cursor:pointer;font-weight:650}input:invalid,.warn,#validation{color:#993812}.warn{padding:12px;background:#fff1dd;border-radius:10px}
+td button{margin:0;padding:6px;background:#eceaff;color:#463cb2;border:none;font-weight:700}td{white-space:nowrap}.chosen,.chosen th{background:#dcf7f0}.chosen button{background:#115b51;color:white}.split{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}strong,td{overflow-wrap:anywhere}.split td{white-space:normal}section>*{min-width:0}h1{line-height:1.15}form{align-items:end}
+@media(max-width:520px){#peakForm{grid-template-columns:repeat(2,minmax(0,1fr))}#peakForm button{grid-column:1/-1}td,th{padding:7px;font-size:14px}nav a{padding:10px;font-size:14px}}
 </style>
-<header>CLUBE NERD / MVP</header><h1>Quanto custa operar por mês?</h1>
-<p>Produção • 730 horas • preços de 24/12/2026 • sem impostos. Ajuste as hipóteses para comparar três volumes de assinantes ativos.</p>
+<header>CLUBE NERD / MVP</header>
+<nav aria-label="Simulação"><a id="monthlyLink" href="#mensal">Operação mensal</a><a id="peakLink" href="#pico">Pico simultâneo</a></nav>
+<main id="monthly"><h1>Quanto custa operar por mês?</h1>
+<p>Produção • 730 horas • preços de 24/12/2026 • sem impostos. Ajuste as hipóteses para comparar três volumes de assinantes ativos no mês. Para acessos simultâneos, use o modo de pico.</p>
 <form id="controls">
 <label>Região<select id="region"><option value="0">São Paulo</option><option value="1">Virgínia do Norte</option></select></label>
 <label>Real por dólar<input id="rate" type="number" value="5.6779" min=".01" step="any"></label>
@@ -18,10 +24,52 @@
 <section id="cards" aria-live="polite"></section>
 <h2>Composição mensal em US$</h2><div><table id="detail"></table></div>
 <p>Apple rateada em 12 meses. O primeiro ano inclui também US$ 25 do Google Play. Valores por assinante usam o custo mensal recorrente. Sem taxas do gateway, excedentes do Expo ou expansão automática de capacidade.</p>
-<small>O modelo mantém 1 worker, 20 GB de banco, 5 GB de objetos e 10 GB processados por NAT no total quando ativo. Tráfego extra afeta Amplify, logs e ALB. A simulação não valida capacidade. Os cálculos são feitos no navegador. Nenhum valor preenchido é enviado ao servidor.</small>
+<small>O modelo mantém 1 worker, 20 GB de banco, 5 GB de objetos e 10 GB processados por NAT no total quando ativo. Tráfego extra afeta Amplify, logs e ALB. A simulação não valida capacidade. O cálculo é local. Os valores preenchidos ficam no navegador.</small>
+</main>
+<main id="peakPanel" hidden>
+<h1>Quanto custa um pico de acessos?</h1>
+<p>Simule pessoas navegando ao mesmo tempo, com reposição das sessões que terminam. Os custos são adicionais à operação normal. Preços de 24/12/2026, sem impostos.</p>
+<form id="peakForm">
+<label>Pessoas simultâneas<input id="people" type="number" required min="1" max="1000000" value="1000"></label>
+<label>Duração do pico (min)<input id="p_minutes" type="number" required min="0.001" max="43800" step="any" value="60"></label>
+<label>Sessão média (min)<input id="p_session" type="number" required min="0.001" max="1000000" step="any" value="5"></label>
+<label>Chamadas API / pessoa / min<input id="p_calls" type="number" required min="0.001" max="1000000" step="any" value="6"></label>
+<label>Região<select id="p_us"><option value="0">São Paulo</option><option value="1">Virgínia do Norte</option></select></label>
+<label>Real por dólar<input id="p_fx" type="number" required min="0.001" max="1000000" step="any" value="5.6779"></label>
+<details><summary>Capacidade, tráfego e limites</summary><section>
+<label>CPU por chamada (ms)<input id="p_cpu" type="number" required min="0.001" max="1000000" step="any" value="20"></label>
+<label>Tempo no PHP (ms)<input id="p_latency" type="number" required min="0.001" max="1000000" step="any" value="100"></label>
+<label>Utilização alvo (%)<input id="p_target" type="number" required min="0.001" max="100" step="any" value="60"></label>
+<label>Tasks API já ligadas<input id="p_base" type="number" required min="1" max="1000000" step="1" value="1"></label>
+<label>Tempo extra das tasks (min)<input id="p_buffer" type="number" required min="0" max="1000000" step="any" value="15"></label>
+<label>Cota Fargate (vCPU)<input id="p_quota" type="number" required min="0.001" max="1000000" step="any" value="6"></label>
+<label>Conexões reservadas à API<input id="p_limit" type="number" required min="1" max="1000000" step="1" value="40"></label>
+<label>Uso do MySQL por chamada (ms)<input id="p_hold" type="number" required min="0" max="1000000" step="any" value="40"></label>
+<label>Chamadas de checkout (%)<input id="p_checkout" type="number" required min="0" max="100" step="any" value="5"></label>
+<label>MB do site por sessão<input id="p_mb" type="number" required min="0" max="1000000" step="any" value="3"></label>
+<label>Resposta da API (KB)<input id="p_kb" type="number" required min="0" max="1000000" step="any" value="20"></label>
+<label>Rede das tasks<select id="p_ip"><option value="1">IPv4 público</option><option value="0">NAT já contratado</option></select></label>
+</section></details>
+<button type="reset">Restaurar pico inicial</button></form>
+<p id="validation" role="alert"></p>
+<div id="results">
+<section id="metrics" aria-live="polite"></section>
+<p id="risk"></p>
+<h2>Comparar picos</h2><p>Selecione um cenário para ver os custos. As tarefas e os limites são projeções para teste.</p>
+<div><table><thead><tr><th>Pessoas</th><th>API/s</th><th>Tasks API</th><th>vCPU¹</th><th>Conexões²</th><th>Custo do pico</th><th>Limite excedido</th></tr></thead><tbody id="scenarios"></tbody></table></div>
+<small>¹ Inclui um worker de 0,25 vCPU. ² Máximo previsto para a API com quatro processos por task. Um traço indica apenas que os dois limites informados não foram ultrapassados.</small>
+<h2>Detalhes do pico selecionado</h2>
+<section class="split"><table id="bill"></table><table id="traffic"></table></section>
+</div>
+<details><summary>Como interpretar os resultados</summary>
+<p>O pico mantém a mesma quantidade de pessoas durante a janela inteira. A fórmula estima sessões equivalentes pela duração. Para um grupo que chega de uma vez, teste também a rajada inicial.</p>
+<p>Cada task tem 0,5 vCPU, 1 GB e quatro processos PHP. O limite estimado em chamadas por segundo é o menor entre 500 / CPU em ms e 4.000 / tempo no PHP em ms, multiplicado pela utilização alvo. Ajuste com medições reais. São três consultas por chamada comum e oito por chamada de checkout.</p>
+<p>O custo soma tasks extras, entrega do site, duas renderizações por sessão, ALB, saída paga da API e logs. Considera a franquia de saída já consumida. Não inclui expansão do banco, cache, workers adicionais, processamento NAT ou espera de pagamentos. A cota real depende da conta AWS. O orçamento de conexões é ilustrativo.</p>
+<p>Os modos têm configurações independentes. Some o pico ao mês apenas para tráfego ainda não contabilizado. Evite repetir essas visitas no campo de campanha mensal.</p></details>
+</main>
 <script>
 function costs(n,us=false,visits=10,mb=3,nat=0,api=1,small=0,expo=0,extra=0){
-const [cpu,ram,db,disk,alb,lcu,log,s3,gw]=us?[.04048,.004445,small?.032:.016,.115,.0225,.008,.53,.023,.045]:[.0696,.0076,small?.069:.034,.219,.034,.011,.9408,.0405,.093]
+const [cpu,ram,db,disk,alb,lcu,log,s3,gw]=us?[.04048,.004445,small? .032:.016,.115,.0225,.008,.53,.023,.045]:[.0696,.0076,small? .069:.034,.219,.034,.011,.9408,.0405,.093]
 const v=n*visits+extra
 return [730*(.5*api+.25)*(cpu+2*ram),730*db+20*disk,730*alb+.02*v*lcu,3.65*(2+(nat?nat:api+1)),nat?gw*(730*nat+10):0,1.023+v*(mb*.15/1000+2*(.3/1e6+.2*.3/3600)),(1+v/2500)*log,5*s3+.0006*n+3.5,8.25+expo]}
 const sum=a=>a.reduce((x,y)=>x+y,0),fx=5.6779,ns=[100,500,1000],labels=['Fargate · API e worker','RDS MySQL + 20 GB','ALB + capacidade','IPv4 públicos','NAT Gateway','Amplify · Next.js','CloudWatch Logs','S3, SES, DNS e reserva','Apple + Expo']
@@ -33,5 +81,62 @@ el('cards').innerHTML=rows.map((a,i)=>{let t=sum(a)*r;return '<article>'+ns[i]+'
 el('detail').innerHTML='<tr><th>Serviço</th>'+ns.map(n=>'<th>'+n+'</th>').join('')+'</tr>'+[...labels,'Total'].map((l,i)=>'<tr><td>'+l+'</td>'+rows.map(a=>'<td>'+usd(a[i]??sum(a))+'</td>').join('')+'</tr>').join('')
 }
 el('controls').oninput=render;el('controls').onreset=()=>setTimeout(render);el('controls').onsubmit=e=>e.preventDefault();render()
+function peak(users,p){
+  const hours=p.minutes/60, sessions=users*p.minutes/p.session
+  const rps=users*p.calls/60, requests=rps*hours*3600
+  const capacity=Math.min(500/p.cpu,4000/p.latency)*p.target/100
+  const tasks=Math.max(p.base,Math.ceil(rps/capacity))
+  const extra=tasks-p.base, vcpu=tasks*.5+.25
+  const pool=tasks*4, busy=rps*p.hold/1000
+  const sql=rps*(3+5*p.checkout/100)
+  const gb=sessions*p.mb/1000, out=requests*p.kb/1e6
+  const lcu=Math.max(rps/10/25,users/3000,rps*(p.kb+2)*3600/1e6)
+  const us=p.us
+  const items=[
+    extra*(hours+p.buffer/60)*((us? .024685:.0424)+(p.ip? .005:0)),
+    gb*.15,
+    sessions*2*(.30/1e6+.2*.3/3600),
+    lcu*hours*(us? .008:.011),
+    out*(us? .09:.15),
+    requests/1e6*(us? .53:.9408)]
+  const total=sum(items)*p.fx
+  const warnings=[]
+  if(vcpu>p.quota)warnings.push('Cota de vCPU')
+  if(pool>p.limit||busy>p.limit)warnings.push('Conexões MySQL')
+  if(out>10000)warnings.push('Rever faixa de tráfego')
+  return {users,sessions,rps,requests,capacity,tasks,extra,vcpu,pool,busy,sql,gb,out,lcu,items,total,warnings}
+}
+const fmt=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:3})
+function showPeak(){
+ const p=Object.fromEntries([...el('peakForm').querySelectorAll('[id^="p_"]')].map(e=>[e.id.slice(2),Number(e.value)]))
+ const error=!el('peakForm').checkValidity()?'Revise os campos e limites indicados.':p.hold>p.latency?'O uso do MySQL deve caber no tempo da chamada PHP.':''
+ el('validation').textContent=error
+ el('results').hidden=!!error
+ if(error)return
+ const n=val('people'),a=peak(n,p)
+ el('metrics').innerHTML=[['Custo extra do pico',br(a.total)],['Chamadas de API / s',fmt(a.rps)],['Tasks de API',fmt(a.tasks)+' (+'+fmt(a.extra)+')']].map(([title,v])=>'<article>'+title+'<strong>'+v+'</strong></article>').join('')
+ el('risk').textContent=(a.warnings.length?'Revisar antes da campanha • '+a.warnings.join(' e ')+'. ':'')+'Estimativa de planejamento. Só um teste de carga confirma a capacidade do banco e da aplicação.'
+ el('risk').className=a.warnings.length?'warn':''
+ el('scenarios').innerHTML=[...new Set([10,100,500,1000,5000,10000,n])].sort((x,y)=>x-y).map(u=>{
+   const b=peak(u,p)
+   return '<tr class="'+(u===n?'chosen':'')+'"><td><button type="button" data-users="'+u+'">'+fmt(u)+'</button></td>'+[b.rps,b.tasks,b.vcpu,b.pool].map(x=>'<td>'+fmt(x)+'</td>').join('')+'<td>'+br(b.total)+'</td><td>'+(b.warnings.join(' · ')||'—')+'</td></tr>'
+ }).join('')
+ const table=(id,rows)=>el(id).innerHTML=rows.map(([k,v])=>'<tr><th scope="row">'+k+'</th><td>'+v+'</td></tr>').join('')
+ table('bill',[...['Fargate e IPv4 extras','Entrega do site','Renderizações SSR','Capacidade do ALB','Saída da API','Logs'].map((k,i)=>[k,br(a.items[i]*p.fx)]),['Total adicional',br(a.total)]])
+ table('traffic',Object.entries({'Sessões equivalentes':a.sessions,'Chamadas da API':a.requests,'GB do site':a.gb,'GB da API':a.out,'Chamadas/s por task (alvo)':a.capacity,'Consultas SQL/s':a.sql,'Conexões ocupadas em média':a.busy}).map(([k,v])=>[k,fmt(v)]))
+}
+el('scenarios').onclick=e=>{if(e.target.dataset.users){el('people').value=e.target.dataset.users;showPeak()}}
+el('peakForm').oninput=showPeak
+el('peakForm').onreset=()=>setTimeout(showPeak)
+el('peakForm').onsubmit=e=>e.preventDefault()
+function mode(){
+ const active=location.hash==='#pico'
+ el('monthly').hidden=active
+ el('peakPanel').hidden=!active
+ el('monthlyLink').setAttribute('aria-current',active?'false':'page')
+ el('peakLink').setAttribute('aria-current',active?'page':'false')
+ if(active)showPeak()
+}
+window.addEventListener('hashchange',mode)
+mode()
 </script></html>
-
