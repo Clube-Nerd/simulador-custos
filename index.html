@@ -1,0 +1,37 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clube Nerd • Simulador de custos</title>
+<style>
+*{box-sizing:border-box}body{max-width:1100px;margin:auto;padding:4vw;background:#f5f6fa;color:#182341;font:16px/1.5 system-ui}header{color:#5444c7;font-weight:750;letter-spacing:2px}h1{font-size:clamp(28px,4vw,45px);margin:.25em 0;letter-spacing:-1px}form,section{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:22px 0}label,small{font-size:14px}input,select,button{display:block;width:100%;border:1px solid #b9bfd1;padding:10px;border-radius:8px;background:white;color:inherit;font:inherit;margin-top:5px}button{cursor:pointer;background:#5146bb;color:white;align-self:end}article{background:#182341;color:white;padding:20px;border-radius:14px}strong{display:block;font-size:28px;color:#8df3cf}table{border-collapse:collapse;width:100%;background:white;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px;border-bottom:1px solid #dee1ec}td:first-child,th:first-child{text-align:left}div{overflow:auto}p,small{color:#485474}article small{color:white}a{color:#4437b3}
+</style>
+<header>CLUBE NERD / MVP</header><h1>Quanto custa operar por mês?</h1>
+<p>Produção • 730 horas • preços de 24/12/2026 • sem impostos. Ajuste as hipóteses para comparar três volumes de assinantes ativos.</p>
+<form id="controls">
+<label>Região<select id="region"><option value="0">São Paulo</option><option value="1">Virgínia do Norte</option></select></label>
+<label>Real por dólar<input id="rate" type="number" value="5.6779" min=".01" step="any"></label>
+<label>Visitas por assinante<input id="vis" type="number" min="0" value="10"></label>
+<label>MB por visita<input id="size" type="number" min="0" value="3" step="any"></label>
+<label>Visitas extras de campanha<input id="campaign" type="number" min="0" value="0"></label>
+<label>Saída de internet<select id="gateway"><option value="0">IPv4 nas tasks</option><option value="1">1 NAT zonal</option><option value="2">2 NAT zonais</option></select></label>
+<label>Tasks de API contínuas<select id="tasks"><option>1</option><option>2</option><option>3</option></select></label>
+<label>RDS Single-AZ<select id="db"><option value="0">db.t4g.micro</option><option value="1">db.t4g.small</option></select></label>
+<label>Expo EAS<select id="eas"><option value="0">Free</option><option value="19">Starter • US$ 19</option></select></label>
+<button type="reset">Restaurar cenário inicial</button></form>
+<section id="cards" aria-live="polite"></section>
+<h2>Composição mensal em US$</h2><div><table id="detail"></table></div>
+<p>Apple rateada em 12 meses. O primeiro ano inclui também US$ 25 do Google Play. Valores por assinante usam o custo mensal recorrente. Sem taxas do gateway, excedentes do Expo ou expansão automática de capacidade.</p>
+<small>O modelo mantém 1 worker, 20 GB de banco, 5 GB de objetos e 10 GB processados por NAT no total quando ativo. Tráfego extra afeta Amplify, logs e ALB. A simulação não valida capacidade. Os cálculos são feitos no navegador. Nenhum valor preenchido é enviado ao servidor.</small>
+<script>
+function costs(n,us=false,visits=10,mb=3,nat=0,api=1,small=0,expo=0,extra=0){
+const [cpu,ram,db,disk,alb,lcu,log,s3,gw]=us?[.04048,.004445,small?.032:.016,.115,.0225,.008,.53,.023,.045]:[.0696,.0076,small?.069:.034,.219,.034,.011,.9408,.0405,.093]
+const v=n*visits+extra
+return [730*(.5*api+.25)*(cpu+2*ram),730*db+20*disk,730*alb+.02*v*lcu,3.65*(2+(nat?nat:api+1)),nat?gw*(730*nat+10):0,1.023+v*(mb*.15/1000+2*(.3/1e6+.2*.3/3600)),(1+v/2500)*log,5*s3+.0006*n+3.5,8.25+expo]}
+const sum=a=>a.reduce((x,y)=>x+y,0),fx=5.6779,ns=[100,500,1000],labels=['Fargate · API e worker','RDS MySQL + 20 GB','ALB + capacidade','IPv4 públicos','NAT Gateway','Amplify · Next.js','CloudWatch Logs','S3, SES, DNS e reserva','Apple + Expo']
+const el=id=>document.getElementById(id),val=id=>Number(el(id).value),br=x=>x.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),usd=x=>x.toFixed(2).replace('.',',')
+function render(){
+if(!el('controls').checkValidity()||[...document.querySelectorAll('input')].some(e=>!e.value)){el('cards').textContent='Confira os valores dos campos.';el('detail').innerHTML='';return}
+const rows=ns.map(n=>costs(n,...['region','vis','size','gateway','tasks','db','eas','campaign'].map(val))),r=val('rate')
+el('cards').innerHTML=rows.map((a,i)=>{let t=sum(a)*r;return '<article>'+ns[i]+' assinantes<strong>'+br(t)+'</strong>'+br(t/ns[i])+' por assinante<br><small>1º ano • '+br(12*t+25*r)+'</small></article>'}).join('')
+el('detail').innerHTML='<tr><th>Serviço</th>'+ns.map(n=>'<th>'+n+'</th>').join('')+'</tr>'+[...labels,'Total'].map((l,i)=>'<tr><td>'+l+'</td>'+rows.map(a=>'<td>'+usd(a[i]??sum(a))+'</td>').join('')+'</tr>').join('')
+}
+el('controls').oninput=render;el('controls').onreset=()=>setTimeout(render);el('controls').onsubmit=e=>e.preventDefault();render()
+</script></html>
+
